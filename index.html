@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Kalender Jawa Lengkap (Final)</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Merriweather:wght@700&display=swap');
+
+        :root {
+            --bg-wood: #e8d0a9;
+            --header-blue: #2c3e50;
+            --text-red: #d32f2f;
+            --text-blue: #1976d2;
+            --text-dark: #212121;
+            --good-color: #27ae60;
+            --bad-color: #c0392b;
+        }
+
+        /* LAYOUT & RESET */
+        html, body {
+            height: 100%; width: 100%; margin: 0; padding: 0; overflow: hidden;
+            font-family: 'Roboto', sans-serif;
+            background-color: var(--bg-wood);
+            /* Pattern Kayu */
+            background-image: repeating-linear-gradient(90deg, transparent 0, transparent 40px, rgba(0,0,0,0.03) 40px, rgba(0,0,0,0.03) 41px);
+            display: flex; justify-content: center; align-items: center;
+        }
+
+        .calendar-frame {
+            width: 100%; height: 100%; max-width: 420px; max-height: 850px;
+            background: white; display: flex; flex-direction: column;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.4); position: relative;
+        }
+
+        /* HEADER */
+        .calendar-header {
+            background-color: var(--header-blue); color: white;
+            padding: 20px 25px 15px 25px; flex-shrink: 0;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2); z-index: 10;
+        }
+
+        .header-top { display: flex; justify-content: space-between; align-items: flex-start; }
+        
+        .date-big { 
+            font-family: 'Merriweather', serif; 
+            font-size: 5rem; font-weight: 700; line-height: 0.9; letter-spacing: -2px;
+        }
+        
+        .header-right { text-align: right; margin-top: 5px; }
+        .month-name { font-size: 1.6rem; font-weight: 300; text-transform: uppercase; letter-spacing: 1px; }
+        
+        .year-edit-btn { 
+            font-size: 2.2rem; font-weight: 700; color: #f1c40f; 
+            cursor: pointer; display: flex; align-items: center; justify-content: flex-end; gap: 5px;
+        }
+
+        .weton-badge {
+            margin-top: 15px; background: rgba(0,0,0,0.25);
+            padding: 10px 15px; border-radius: 12px; cursor: pointer;
+            display: flex; justify-content: space-between; align-items: center;
+            border: 1px solid rgba(255,255,255,0.1); transition: background 0.2s;
+        }
+        .weton-badge:active { background: rgba(0,0,0,0.4); }
+        .weton-text { font-size: 1.1rem; font-weight: 500; }
+        .java-full { font-size: 0.85rem; opacity: 0.8; margin-top: 2px; }
+
+        /* BODY */
+        .calendar-body { 
+            padding: 10px 15px; flex-grow: 1; display: flex; flex-direction: column;
+            overflow-y: hidden; background: #fff;
+        }
+        
+        .java-month-bar {
+            text-align: center; font-size: 0.9rem; font-weight: 700; color: #7f8c8d;
+            padding: 10px 0; border-bottom: 1px solid #eee; margin-bottom: 5px;
+            text-transform: uppercase; letter-spacing: 1px;
+        }
+
+        .weekdays {
+            display: grid; grid-template-columns: repeat(7, 1fr); text-align: center;
+            font-weight: 700; font-size: 1rem; padding-bottom: 5px; margin-bottom: 5px;
+            color: #555;
+        }
+        .weekdays div:nth-child(1) { color: var(--text-red); }
+        .weekdays div:nth-child(7) { color: var(--text-blue); }
+
+        .days-grid {
+            display: grid; grid-template-columns: repeat(7, 1fr); 
+            grid-auto-rows: 1fr; gap: 3px; flex-grow: 1;
+        }
+
+        .day {
+            display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+            cursor: pointer; position: relative; border-radius: 6px; padding-top: 5px;
+            border: 1px solid transparent; transition: all 0.1s;
+        }
+        
+        /* ANGKA */
+        .d-num { 
+            font-family: 'Merriweather', serif; font-size: 1.5rem; font-weight: 700; 
+            color: var(--text-dark); line-height: 1; z-index: 2; 
+        }
+        .d-bottom { display: flex; flex-direction: column; align-items: center; width: 100%; margin-top: 2px; }
+        .d-pasaran { font-size: 0.6rem; text-transform: uppercase; font-weight: 700; margin-bottom: 1px;}
+        .d-java-date { font-size: 0.7rem; font-weight: 700; color: #95a5a6; }
+        
+        /* WARNA HARI */
+        .day.sunday .d-num { color: var(--text-red) !important; }
+        .day.sunday .d-pasaran { color: var(--text-red); }
+        .day.saturday .d-num { color: var(--text-blue); }
+        .day.saturday .d-pasaran { color: var(--text-blue); }
+        
+        /* WARNA PASARAN */
+        .day.legi:not(.sunday):not(.saturday) .d-pasaran { color: #27ae60; } 
+        .day.pahing:not(.sunday):not(.saturday) .d-pasaran { color: #c0392b; }
+        .day.pon:not(.sunday):not(.saturday) .d-pasaran { color: #d35400; }
+        .day.wage:not(.sunday):not(.saturday) .d-pasaran { color: #2c3e50; }
+        .day.kliwon:not(.sunday):not(.saturday) .d-pasaran { color: #8e44ad; }
+
+        /* State Selected & Today */
+        .day.selected { background-color: #ecf0f1; border: 1px solid #bdc3c7; }
+        .day.today { background-color: #fef9e7; border: 1px solid #f1c40f; }
+        .day.today:not(.sunday):not(.saturday) .d-num { color: #d35400; }
+
+        /* FOOTER */
+        .controls {
+            flex-shrink: 0; display: flex; justify-content: space-between; align-items: center; 
+            padding: 15px 25px 20px; border-top: 1px solid #eee; background: white;
+        }
+        .nav-btn { font-size: 1.5rem; color: var(--header-blue); cursor: pointer; padding: 0 15px;}
+        .help-btn {
+            background: #f1f2f6; color: var(--header-blue); padding: 12px 25px; 
+            border-radius: 30px; font-weight: 700; cursor: pointer; font-size: 0.9rem;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .credits {
+            text-align: center; font-size: 0.75rem; color: #888; padding-bottom: 5px;
+            width: 100%; background: #fff;
+        }
+
+        /* MODAL */
+        .modal-overlay {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6); z-index: 99; justify-content: center; align-items: center;
+            backdrop-filter: blur(3px);
+        }
+        .modal-content {
+            background: white; width: 85%; max-width: 380px; padding: 0; border-radius: 16px;
+            max-height: 85vh; overflow: hidden; display: flex; flex-direction: column;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+        }
+        .modal-header-area { padding: 20px 20px 10px 20px; background: #fff; border-bottom: 1px solid #f0f0f0; }
+        .modal-title { font-size: 1.3rem; font-weight: 700; color: var(--header-blue); text-align: center; margin: 0; }
+        .modal-scroll-area { padding: 20px; overflow-y: auto; text-align: left; }
+
+        /* PREDIKSI & PANDUAN ELEMENTS */
+        .weton-card-detail { text-align: center; margin-bottom: 20px; }
+        .wc-date { font-size: 1.1rem; font-weight: bold; color: #333; }
+        .wc-jawa { font-size: 0.9rem; color: #666; margin-bottom: 10px; }
+        .wc-neptu { 
+            display: inline-block; background: var(--header-blue); color: white; 
+            padding: 5px 15px; border-radius: 20px; font-size: 0.9rem; margin-bottom: 15px;
+        }
+        .pred-box { 
+            padding: 15px; border-radius: 10px; border-left: 5px solid #ccc;
+            background: #f9f9f9; text-align: center; 
+        }
+        .pred-box.good { border-left-color: var(--good-color); background: #e8f8f5; }
+        .pred-box.bad { border-left-color: var(--bad-color); background: #fdedec; }
+        .pred-name { font-size: 1.4rem; font-weight: 800; display: block; margin-bottom: 5px; letter-spacing: 1px;}
+        .pred-meaning { font-size: 0.95rem; font-weight: 600; display: block; margin-bottom: 5px; }
+        .pred-desc { font-size: 0.85rem; line-height: 1.4; color: #555; }
+        .pred-box.good .pred-name { color: var(--good-color); }
+        .pred-box.bad .pred-name { color: var(--bad-color); }
+
+        .guide-section { margin-bottom: 20px; border-bottom: 1px solid #eee; padding-bottom: 15px; }
+        .guide-section:last-child { border: none; }
+        .guide-h { font-size: 1rem; font-weight: 700; color: var(--header-blue); margin-bottom: 8px; display: flex; align-items: center; }
+        .guide-h::before { content: ''; display: inline-block; width: 4px; height: 16px; background: var(--header-blue); margin-right: 8px; border-radius: 2px;}
+        .guide-p { font-size: 0.9rem; color: #444; line-height: 1.6; margin: 0; text-align: justify;}
+        
+        .neptu-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 8px; }
+        .neptu-table th { background: #f0f0f0; padding: 8px; border: 1px solid #ddd; }
+        .neptu-table td { border: 1px solid #ddd; padding: 6px; text-align: center; }
+        
+        /* LIST GRID 2 KOLOM */
+        .two-col-list { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 5px; font-size: 0.9rem; color: #444;}
+        .two-col-list li::before { content: '•'; color: var(--header-blue); margin-right: 5px; }
+        .two-col-list.numbered { counter-reset: my-counter; }
+        .two-col-list.numbered li::before { content: counter(my-counter) "."; counter-increment: my-counter; color: var(--header-blue); font-weight:bold; margin-right: 5px;}
+
+        .ps-item { margin-bottom: 8px; padding: 8px; background: #fafafa; border-radius: 6px; font-size: 0.85rem; border: 1px solid #eee;}
+        .ps-head { font-weight: bold; display: block; margin-bottom: 3px; }
+        .ps-good { color: var(--good-color); }
+        .ps-bad { color: var(--bad-color); }
+
+        .form-control { width: 100%; padding: 12px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; }
+        .btn-close { width: 100%; padding: 15px; background: #f5f5f5; border: none; font-weight: bold; cursor: pointer; color: #555; border-top: 1px solid #eee;}
+
+    </style>
+</head>
+<body>
+
+    <div class="calendar-frame">
+        <div class="calendar-header">
+            <div class="header-top">
+                <div class="date-big" id="disp-date">--</div>
+                <div class="header-right">
+                    <div class="month-name" id="disp-month">--</div>
+                    <div class="year-edit-btn" onclick="openModal('modal-jump')">
+                        <span id="disp-year">--</span> 
+                        <span style="font-size:1.2rem;">&#9998;</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="weton-badge" onclick="openWetonDetail()">
+                <div>
+                    <div class="weton-text" id="weton-main">--</div>
+                    <div class="java-full" id="weton-sub">--</div>
+                </div>
+                <div style="font-weight:bold; font-size:1.4rem; color: #f1c40f;">?</div>
+            </div>
+        </div>
+
+        <div class="calendar-body">
+            <div class="java-month-bar" id="java-month-range">--</div>
+            
+            <div class="weekdays">
+                <div>MIN</div><div>SEN</div><div>SEL</div><div>RAB</div><div>KAM</div><div>JUM</div><div>SAB</div>
+            </div>
+            <div class="days-grid" id="grid"></div>
+        </div>
+
+        <div class="controls">
+            <div class="nav-btn" onclick="changeMonth(-1)">&#10094;</div>
+            <div class="help-btn" onclick="openModal('modal-help')">PANDUAN & FILOSOFI</div>
+            <div class="nav-btn" onclick="changeMonth(1)">&#10095;</div>
+        </div>
+        <div class="credits">
+            &copy; TyoDR Kalender Jawa Abadi.
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-weton">
+        <div class="modal-content">
+            <div class="modal-header-area">
+                <h3 class="modal-title">Detail Hari & Watak</h3>
+            </div>
+            <div class="modal-scroll-area">
+                <div class="weton-card-detail">
+                    <div class="wc-date" id="wd-date">--</div>
+                    <div class="wc-jawa" id="wd-jawa">--</div>
+                    <div class="wc-neptu" id="wd-neptu">--</div>
+                    <div id="wd-prediction" class="pred-box"></div>
+                </div>
+                <div style="font-size:0.8rem; color:#888; text-align:center;">
+                    *Perhitungan berdasarkan metode Pancasuda (Neptu dibagi 5).
+                </div>
+            </div>
+            <button class="btn-close" onclick="closeModal('modal-weton')">TUTUP</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-help">
+        <div class="modal-content">
+            <div class="modal-header-area">
+                <h3 class="modal-title">Ensiklopedia Jawa</h3>
+            </div>
+            <div class="modal-scroll-area">
+                
+                <div class="guide-section">
+                    <div class="guide-h">Apa itu Kalender Jawa?</div>
+                    <p class="guide-p">Sistem penanggalan unik yang menggabungkan sistem Islam (Hijriah), Hindu (Saka), dan budaya asli Jawa. Diciptakan oleh Sultan Agung Hanyokrokusumo (Raja Mataram) pada tahun 1633 Masehi.</p>
+                </div>
+
+                <div class="guide-section">
+                    <div class="guide-h">Siklus Windu (8 Tahun)</div>
+                    <p class="guide-p" style="margin-bottom:5px;">Tahun Jawa berulang setiap 8 tahun. Urutannya adalah:</p>
+                    <ul class="two-col-list">
+                        <li>Alip</li> <li>Ehe</li>
+                        <li>Jimawal</li> <li>Je</li>
+                        <li>Dal</li> <li>Be</li>
+                        <li>Wawu</li> <li>Jimakir</li>
+                    </ul>
+                </div>
+
+                <div class="guide-section">
+                    <div class="guide-h">Komponen Waktu</div>
+                    <ul style="padding-left:20px; margin:5px 0; font-size:0.9rem; color:#444;">
+                        <li style="margin-bottom:4px;"><b>Saptawara (7 Hari):</b> Minggu, Senin, Selasa, Rabu, Kamis, Jumat, Sabtu.</li>
+                        <li style="margin-bottom:4px;"><b>Pancawara (5 Pasaran):</b> Legi (Manis), Pahing (Pahit), Pon (Petak), Wage (Cemeng), Kliwon (Asih).</li>
+                        <li><b>Weton:</b> Gabungan antara hari dan pasaran (Contoh: Jumat Kliwon).</li>
+                    </ul>
+                </div>
+
+                <div class="guide-section">
+                    <div class="guide-h">Nama Bulan Jawa</div>
+                    <p class="guide-p" style="margin-bottom:5px;">Urutan 12 bulan dalam satu tahun:</p>
+                    <ul class="two-col-list numbered">
+                        <li>Sura</li> <li>Sapar</li>
+                        <li>Mulud</li> <li>Bakda Mulud</li>
+                        <li>Jumadilawal</li> <li>Jumadilakhir</li>
+                        <li>Rejeb</li> <li>Ruwah</li>
+                        <li>Pasa</li> <li>Sawal</li>
+                        <li>Sela</li> <li>Besar</li>
+                    </ul>
+                </div>
+
+                <div class="guide-section">
+                    <div class="guide-h">Cara Hitung Neptu</div>
+                    <p class="guide-p" style="margin-bottom:10px;">Neptu adalah "bobot" hari. Rumus: <b>Nilai Hari + Nilai Pasaran</b>.</p>
+                    <table class="neptu-table">
+                        <tr><th colspan="2">NILAI HARI</th><th colspan="2">NILAI PASARAN</th></tr>
+                        <tr><td>Minggu</td><td>5</td><td>Legi</td><td>5</td></tr>
+                        <tr><td>Senin</td><td>4</td><td>Pahing</td><td>9</td></tr>
+                        <tr><td>Selasa</td><td>3</td><td>Pon</td><td>7</td></tr>
+                        <tr><td>Rabu</td><td>7</td><td>Wage</td><td>4</td></tr>
+                        <tr><td>Kamis</td><td>8</td><td>Kliwon</td><td>8</td></tr>
+                        <tr><td>Jumat</td><td>6</td><td></td><td></td></tr>
+                        <tr><td>Sabtu</td><td>9</td><td></td><td></td></tr>
+                    </table>
+                </div>
+
+                <div class="guide-section">
+                    <div class="guide-h">Filosofi Pancasuda (Hari Baik)</div>
+                    <p class="guide-p" style="margin-bottom:10px;">Metode <i>Titen</i> leluhur dengan membagi total Neptu dengan angka 5:</p>
+                    <div class="ps-item"><span class="ps-head ps-good">1. SRI (Rejeki)</span>Kemakmuran, cocok untuk tani/dagang.</div>
+                    <div class="ps-item"><span class="ps-head ps-good">2. LUNGGUH (Jabatan)</span>Kehormatan, cocok untuk karier.</div>
+                    <div class="ps-item"><span class="ps-head ps-good">3. GEDHONG (Harta)</span>Kekayaan, cocok untuk bangun rumah.</div>
+                    <div class="ps-item"><span class="ps-head ps-bad">4. LARA (Sakit)</span>Hambatan fisik, tunda hajatan.</div>
+                    <div class="ps-item"><span class="ps-head ps-bad">5. PATI (Gagal)</span>Kebuntuan usaha, hindari.</div>
+                </div>
+
+            </div>
+            <button class="btn-close" onclick="closeModal('modal-help')">SAYA MENGERTI</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-jump">
+        <div class="modal-content" style="height:auto;">
+            <div class="modal-header-area">
+                <h3 class="modal-title">Mesin Waktu</h3>
+            </div>
+            <div class="modal-scroll-area">
+                <label style="font-weight:bold; font-size:0.9rem;">Bulan:</label>
+                <select id="jump-month" class="form-control">
+                    <option value="0">Januari</option><option value="1">Februari</option>
+                    <option value="2">Maret</option><option value="3">April</option>
+                    <option value="4">Mei</option><option value="5">Juni</option>
+                    <option value="6">Juli</option><option value="7">Agustus</option>
+                    <option value="8">September</option><option value="9">Oktober</option>
+                    <option value="10">November</option><option value="11">Desember</option>
+                </select>
+                
+                <label style="font-weight:bold; font-size:0.9rem;">Tahun:</label>
+                <input type="number" id="jump-year" class="form-control" placeholder="Contoh: 1945, 2026">
+                
+                <button onclick="jumpToDate()" style="width:100%; padding:12px; background:var(--header-blue); color:white; border:none; border-radius:8px; font-weight:bold; margin-top:10px; cursor:pointer;">PERGI KE TANGGAL</button>
+            </div>
+            <button class="btn-close" onclick="closeModal('modal-jump')">BATAL</button>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA KONSTANTA ---
+        const M_NAMES = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+        const D_NAMES = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+        const P_NAMES = ["Legi", "Pahing", "Pon", "Wage", "Kliwon"];
+        const J_MONTHS = ["Sura", "Sapar", "Mulud", "Bakda Mulud", "Jumadilawal", "Jumadilakhir", "Rejeb", "Ruwah", "Pasa", "Sawal", "Sela", "Besar"];
+        const N_HARI = [5, 4, 3, 7, 8, 6, 9];
+        const N_PASARAN = [5, 9, 7, 4, 8];
+
+        const PANCASUDA_DATA = {
+            1: { name: "SRI", mean: "Rejeki / Padi", desc: "Melambangkan kemakmuran. Hari yang sangat baik untuk memulai usaha tani atau dagang.", type: "good" },
+            2: { name: "LUNGGUH", mean: "Derajat / Jabatan", desc: "Melambangkan kehormatan. Cocok untuk urusan pekerjaan atau melamar kerja.", type: "good" },
+            3: { name: "GEDHONG", mean: "Harta / Kekayaan", desc: "Melambangkan kemapanan materi. Waktu terbaik untuk membangun atau pindah rumah.", type: "good" },
+            4: { name: "LARA", mean: "Sakit / Kesulitan", desc: "Ada potensi hambatan fisik atau kesehatan. Sebaiknya tunda hajatan besar.", type: "bad" },
+            0: { name: "PATI", mean: "Kematian / Buntu", desc: "Energi hari ini cenderung buntu atau gagal. Hindari memulai hal baru yang berisiko.", type: "bad" }
+        };
+
+        // --- MATH ENGINE ---
+        function safeUTC(dateObj) {
+            const d = new Date(Date.UTC(2000, 0, 1));
+            d.setUTCFullYear(dateObj.getFullYear());
+            d.setUTCMonth(dateObj.getMonth());
+            d.setUTCDate(dateObj.getDate());
+            return d.getTime();
+        }
+
+        const ANCHOR_P_TIME = (() => {
+            const d = new Date(Date.UTC(2000, 0, 1));
+            d.setUTCFullYear(2001); d.setUTCMonth(3); d.setUTCDate(20);
+            return d.getTime();
+        })();
+        const ANCHOR_P_IDX = 0; // Legi
+
+        function getPasaran(dateObj) {
+            const msPerDay = 24 * 60 * 60 * 1000;
+            const targetTime = safeUTC(dateObj);
+            const diff = Math.floor((targetTime - ANCHOR_P_TIME) / msPerDay);
+            let idx = ((ANCHOR_P_IDX + diff) % 5 + 5) % 5;
+            return { name: P_NAMES[idx], index: idx };
+        }
+
+        const ANCHOR_L_TIME = (() => {
+            const d = new Date(Date.UTC(2000, 0, 1));
+            d.setUTCFullYear(2026); d.setUTCMonth(1); d.setUTCDate(18);
+            return d.getTime();
+        })();
+        const ANCHOR_J_Y = 1959; 
+        const WINDU_CYCLE = [
+             {n:"Alip", d:354, b:29}, {n:"Ehe", d:355, b:30}, {n:"Jimawal", d:354, b:29}, {n:"Je", d:354, b:29},
+             {n:"Dal", d:355, b:30}, {n:"Be", d:354, b:29}, {n:"Wawu", d:354, b:29}, {n:"Jimakir", d:355, b:30}
+        ];
+        const MONTH_DAYS = [30, 29, 30, 29, 30, 29, 30, 29, 30, 29, 30, 29];
+
+        function getLunarDate(dateObj) {
+            const msPerDay = 24 * 60 * 60 * 1000;
+            const targetTime = safeUTC(dateObj);
+            let dayDiff = Math.floor((targetTime - ANCHOR_L_TIME) / msPerDay);
+            let totalDays = 236 + dayDiff; 
+            let currYear = ANCHOR_J_Y; 
+            let cycleIdx = 4; 
+            
+            if (totalDays >= 0) {
+                while(true) {
+                    let daysInYear = WINDU_CYCLE[cycleIdx].d;
+                    if (totalDays < daysInYear) break;
+                    totalDays -= daysInYear;
+                    currYear++;
+                    cycleIdx = (cycleIdx + 1) % 8;
+                }
+            } else {
+                while(totalDays < 0) {
+                    cycleIdx = (cycleIdx - 1 + 8) % 8;
+                    let daysInYear = WINDU_CYCLE[cycleIdx].d;
+                    totalDays += daysInYear;
+                    currYear--;
+                }
+            }
+            
+            let daysBesar = WINDU_CYCLE[cycleIdx].b;
+            let mName = "";
+            let dNum = 0;
+            for(let i=0; i<12; i++) {
+                let dInMonth = (i===11) ? daysBesar : MONTH_DAYS[i];
+                if (totalDays < dInMonth) {
+                    mName = J_MONTHS[i];
+                    dNum = totalDays + 1;
+                    break;
+                }
+                totalDays -= dInMonth;
+            }
+            return { d: dNum, m: mName, y: currYear, t: WINDU_CYCLE[cycleIdx].n };
+        }
+
+        // --- UI LOGIC ---
+        let stateDate = new Date();
+        let selDay = stateDate.getDate();
+        let currentWetonData = {};
+
+        function render() {
+            const y = stateDate.getFullYear();
+            const m = stateDate.getMonth();
+            
+            document.getElementById('disp-month').innerText = M_NAMES[m];
+            document.getElementById('disp-year').innerText = y;
+            document.getElementById('disp-date').innerText = String(selDay).padStart(2, '0');
+
+            const grid = document.getElementById('grid');
+            grid.innerHTML = "";
+            
+            const firstDateObj = new Date(y, m, 1); firstDateObj.setFullYear(y); 
+            const firstDayIdx = firstDateObj.getDay();
+            const lastDateObj = new Date(y, m + 1, 0); lastDateObj.setFullYear(y, m + 1, 0);
+            const daysInMonth = lastDateObj.getDate();
+            
+            let javaMonthsView = new Set();
+            for(let i=0; i<firstDayIdx; i++) grid.innerHTML += `<div class="day"></div>`;
+            
+            for(let i=1; i<=daysInMonth; i++) {
+                const dateObj = new Date(y, m, i); dateObj.setFullYear(y); 
+                const dayIdx = dateObj.getDay();
+                
+                const pasaran = getPasaran(dateObj);
+                const lunar = getLunarDate(dateObj);
+                const neptu = N_HARI[dayIdx] + N_PASARAN[pasaran.index];
+                
+                javaMonthsView.add(lunar.m);
+                
+                const el = document.createElement('div');
+                el.className = `day ${D_NAMES[dayIdx].toLowerCase()} ${pasaran.name.toLowerCase()}`;
+                
+                // Styling Hari Libur
+                if (dayIdx === 0) el.classList.add('sunday');
+                if (dayIdx === 6) el.classList.add('saturday');
+
+                if (i === selDay) {
+                    el.classList.add('selected');
+                    updateInfo(i, dayIdx, pasaran, lunar, neptu);
+                }
+                
+                const today = new Date();
+                if (i === today.getDate() && m === today.getMonth() && y === today.getFullYear()) {
+                    el.classList.add('today');
+                }
+
+                el.innerHTML = `
+                    <div class="d-num">${i}</div>
+                    <div class="d-bottom">
+                        <span class="d-pasaran">${pasaran.name}</span>
+                        <span class="d-java-date">${lunar.d}</span>
+                    </div>
+                `;
+                el.onclick = () => { selDay = i; render(); };
+                grid.appendChild(el);
+            }
+            
+            const subText = document.getElementById('weton-sub').innerText;
+            const thJawa = subText.includes('•') ? subText.split('•')[1].trim() : "";
+            const rangeBulan = Array.from(javaMonthsView).join(' - ');
+            document.getElementById('java-month-range').innerText = `${rangeBulan} ${thJawa ? '('+thJawa+')' : ''}`;
+        }
+
+        function updateInfo(d, dayIdx, pasaran, lunar, neptu) {
+            const wetonStr = `${D_NAMES[dayIdx]} ${pasaran.name}`;
+            document.getElementById('weton-main').innerText = `${wetonStr} (N:${neptu})`;
+            document.getElementById('weton-sub').innerText = `${lunar.d} ${lunar.m} ${lunar.y} • Th. ${lunar.t}`;
+            
+            currentWetonData = {
+                dateMasehi: `${d} ${M_NAMES[stateDate.getMonth()]} ${stateDate.getFullYear()}`,
+                weton: wetonStr,
+                neptu: neptu,
+                jawa: `${lunar.d} ${lunar.m} ${lunar.y} (Tahun ${lunar.t})`,
+                pancasuda: neptu % 5
+            };
+        }
+
+        function openWetonDetail() {
+            if(!currentWetonData.weton) return;
+            document.getElementById('wd-date').innerText = currentWetonData.weton + ", " + currentWetonData.dateMasehi;
+            document.getElementById('wd-jawa').innerText = currentWetonData.jawa;
+            document.getElementById('wd-neptu').innerText = "Total Neptu: " + currentWetonData.neptu;
+            
+            const sisa = currentWetonData.pancasuda; 
+            const dataPrediksi = PANCASUDA_DATA[sisa];
+            const predBox = document.getElementById('wd-prediction');
+            predBox.className = "pred-box " + dataPrediksi.type;
+            predBox.innerHTML = `
+                <span class="pred-name">${dataPrediksi.name}</span>
+                <span class="pred-meaning">(${dataPrediksi.mean})</span>
+                <div class="pred-desc">${dataPrediksi.desc}</div>
+            `;
+            openModal('modal-weton');
+        }
+
+        function changeMonth(v) {
+            let newM = stateDate.getMonth() + v;
+            let newY = stateDate.getFullYear();
+            if (newM > 11) { newM = 0; newY++; }
+            else if (newM < 0) { newM = 11; newY--; }
+            stateDate.setFullYear(newY); stateDate.setMonth(newM);
+            selDay = 1; 
+            const now = new Date();
+            if(stateDate.getMonth() === now.getMonth() && stateDate.getFullYear() === now.getFullYear()) selDay = now.getDate();
+            render();
+        }
+
+        function jumpToDate() {
+            const m = parseInt(document.getElementById('jump-month').value);
+            const y = parseInt(document.getElementById('jump-year').value);
+            if(isNaN(y)) { alert("Masukkan tahun yang benar!"); return; }
+            stateDate.setFullYear(y); stateDate.setMonth(m); stateDate.setDate(1);
+            selDay = 1; render();
+            closeModal('modal-jump');
+        }
+
+        function openModal(id) { 
+            document.getElementById(id).style.display = 'flex'; 
+            if(id === 'modal-jump') {
+                document.getElementById('jump-month').value = stateDate.getMonth();
+                document.getElementById('jump-year').value = stateDate.getFullYear();
+            }
+        }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+        render();
+    </script>
+</body>
+</html>
